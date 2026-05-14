@@ -4,6 +4,22 @@ import ListCard from './components/ListCard';
 import type { Todo, TodoList } from './types';
 import './styles/app.css';
 
+const getNextListName = (lists: TodoList[]) => {
+    const usedNumbers = new Set(
+        lists
+            .map((list) => /^List (\d+)$/.exec(list.name)?.[1])
+            .filter((number): number is string => number !== undefined)
+            .map(Number)
+    );
+
+    let nextNumber = 1;
+    while (usedNumbers.has(nextNumber)) {
+        nextNumber += 1;
+    }
+
+    return `List ${nextNumber}`;
+};
+
 export default function App() {
     const [lists, setLists] = useState<TodoList[]>([]);
     const [loading, setLoading] = useState(true);
@@ -21,7 +37,7 @@ export default function App() {
     const addList = async () => {
         setAdding(true);
         try {
-            const newList = await api.addList(`List ${Date.now()}`);
+            const newList = await api.addList(getNextListName(lists));
             setLists([...lists, { ...newList, todos: [] }]);
         } finally {
             setAdding(false);
