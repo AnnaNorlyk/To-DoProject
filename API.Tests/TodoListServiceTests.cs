@@ -135,6 +135,124 @@ namespace API.Tests
         }
 
         [Fact]
+        public async Task SetDependency_ValidDependency_SavesDependency()
+        {
+            var (svc, _) = BuildService();
+            var list = await svc.AddListAsync("L");
+            var dependency = await svc.AddTodoAsync(list.Id, "first");
+            var dependent = await svc.AddTodoAsync(list.Id, "second");
+
+            var result = await svc.SetDependencyAsync(dependent.Id, dependency.Id);
+
+            Assert.True(result.Success);
+            Assert.Equal(dependency.Id, result.Todo!.DependsOnTodoId);
+        }
+
+        [Fact]
+        public async Task SetDependency_NullDependency_ClearsDependency()
+        {
+            var (svc, _) = BuildService();
+            var list = await svc.AddListAsync("L");
+            var dependency = await svc.AddTodoAsync(list.Id, "first");
+            var dependent = await svc.AddTodoAsync(list.Id, "second");
+            await svc.SetDependencyAsync(dependent.Id, dependency.Id);
+
+            var result = await svc.SetDependencyAsync(dependent.Id, null);
+
+            Assert.True(result.Success);
+            Assert.Null(result.Todo!.DependsOnTodoId);
+        }
+
+        [Fact]
+        public async Task SetDependency_SameTodo_ReturnsValidationError()
+        {
+            var (svc, _) = BuildService();
+            var list = await svc.AddListAsync("L");
+            var todo = await svc.AddTodoAsync(list.Id, "task");
+
+            var result = await svc.SetDependencyAsync(todo.Id, todo.Id);
+
+            Assert.False(result.Success);
+            Assert.Contains("itself", result.Error);
+        }
+
+        [Fact]
+        public async Task SetDependency_MissingDependency_ReturnsValidationError()
+        {
+            var (svc, _) = BuildService();
+            var list = await svc.AddListAsync("L");
+            var todo = await svc.AddTodoAsync(list.Id, "task");
+
+            var result = await svc.SetDependencyAsync(todo.Id, 999);
+
+            Assert.False(result.Success);
+            Assert.Contains("not found", result.Error);
+        }
+
+        [Fact]
+        public async Task SetDependency_DifferentList_ReturnsValidationError()
+        {
+            var (svc, _) = BuildService();
+            var firstList = await svc.AddListAsync("A");
+            var secondList = await svc.AddListAsync("B");
+            var todo = await svc.AddTodoAsync(firstList.Id, "task");
+            var otherListTodo = await svc.AddTodoAsync(secondList.Id, "other");
+
+            var result = await svc.SetDependencyAsync(todo.Id, otherListTodo.Id);
+
+            Assert.False(result.Success);
+            Assert.Contains("same list", result.Error);
+        }
+
+        [Fact]
+        public async Task SetDependency_CircularDependency_ReturnsValidationError()
+        {
+            var (svc, _) = BuildService();
+            var list = await svc.AddListAsync("L");
+            var first = await svc.AddTodoAsync(list.Id, "first");
+            var second = await svc.AddTodoAsync(list.Id, "second");
+            var third = await svc.AddTodoAsync(list.Id, "third");
+            await svc.SetDependencyAsync(second.Id, first.Id);
+            await svc.SetDependencyAsync(third.Id, second.Id);
+
+            var result = await svc.SetDependencyAsync(first.Id, third.Id);
+
+            Assert.False(result.Success);
+            Assert.Contains("circular", result.Error);
+        }
+
+        [Fact]
+        public async Task CompleteTodo_IncompleteDependency_ReturnsValidationError()
+        {
+            var (svc, _) = BuildService();
+            var list = await svc.AddListAsync("L");
+            var dependency = await svc.AddTodoAsync(list.Id, "first");
+            var dependent = await svc.AddTodoAsync(list.Id, "second");
+            await svc.SetDependencyAsync(dependent.Id, dependency.Id);
+
+            var result = await svc.CompleteTodoAsync(dependent.Id);
+
+            Assert.False(result.Success);
+            Assert.Contains("dependency is completed", result.Error);
+        }
+
+        [Fact]
+        public async Task CompleteTodo_CompletedDependency_CompletesTodo()
+        {
+            var (svc, _) = BuildService();
+            var list = await svc.AddListAsync("L");
+            var dependency = await svc.AddTodoAsync(list.Id, "first");
+            var dependent = await svc.AddTodoAsync(list.Id, "second");
+            await svc.SetDependencyAsync(dependent.Id, dependency.Id);
+            await svc.CompleteTodoAsync(dependency.Id);
+
+            var result = await svc.CompleteTodoAsync(dependent.Id);
+
+            Assert.True(result.Success);
+            Assert.True(result.Todo!.IsCompleted);
+        }
+
+        [Fact]
         public async Task GetTodos_ReturnsOrdered_AndLogs()
         {
             var (svc, log) = BuildService();

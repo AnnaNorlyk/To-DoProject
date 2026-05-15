@@ -25,7 +25,13 @@ namespace API.Data
 
             modelBuilder.Entity<Todo>()
                 .Property(t => t.Priority)
-                .HasConversion<string>();     
+                .HasConversion<string>();
+
+            modelBuilder.Entity<Todo>()
+                .HasOne(t => t.DependsOnTodo)
+                .WithMany(t => t.Dependents)
+                .HasForeignKey(t => t.DependsOnTodoId)
+                .OnDelete(DeleteBehavior.SetNull);     
         }
     }
 }

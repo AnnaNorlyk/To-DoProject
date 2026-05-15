@@ -89,6 +89,34 @@ namespace API.Controllers
             return Ok(updated);
         }
 
+        [HttpPut("/api/todos/{todoId}/complete")]
+        public async Task<ActionResult<TodoDto>> CompleteTodo(int todoId)
+        {
+            var result = await _service.CompleteTodoAsync(todoId);
+            if (!result.Success)
+            {
+                _logger.LogWarning("PUT /todos/{TodoId}/complete - {Error}", todoId, result.Error);
+                return BadRequest(result.Error);
+            }
+
+            _logger.LogInformation("PUT /todos/{TodoId}/complete - Todo completed", todoId);
+            return Ok(result.Todo);
+        }
+
+        [HttpPut("/api/todos/{todoId}/dependency")]
+        public async Task<ActionResult<TodoDto>> SetDependency(int todoId, [FromBody] int? dependsOnTodoId)
+        {
+            var result = await _service.SetDependencyAsync(todoId, dependsOnTodoId);
+            if (!result.Success)
+            {
+                _logger.LogWarning("PUT /todos/{TodoId}/dependency - {Error}", todoId, result.Error);
+                return BadRequest(result.Error);
+            }
+
+            _logger.LogInformation("PUT /todos/{TodoId}/dependency - Dependency updated", todoId);
+            return Ok(result.Todo);
+        }
+
         [HttpDelete("/api/todos/{todoId}")]
         public async Task<IActionResult> DeleteTodo(int todoId)
         {

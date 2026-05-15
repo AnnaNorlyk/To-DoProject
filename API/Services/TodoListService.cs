@@ -28,7 +28,8 @@ namespace API.Services
                 Created = todo.Created,
                 DueDate = todo.DueDate,
                 IsCompleted = todo.IsCompleted,
-                Priority = todo.Priority.ToString()
+                Priority = todo.Priority.ToString(),
+                DependsOnTodoId = todo.DependsOnTodoId
             };
         }
 
@@ -39,12 +40,40 @@ namespace API.Services
 
             foreach (var todo in todos)
             {
-                changed |= todo.ApplyAutomaticPriority(now);
+                if (todo.ApplyAutomaticPriority(now))
+                {
+                    changed = true;
+                }
             }
 
             if (changed)
             {
                 await _ctx.SaveChangesAsync();
+            }
+        }
+
+        private async Task<bool> CreatesCircularDependencyAsync(int todoId, int dependsOnTodoId)
+        {
+            var currentId = dependsOnTodoId;
+
+            while (true)
+            {
+                if (currentId == todoId)
+                {
+                    return true;
+                }
+
+                var nextId = await _ctx.Todos
+                    .Where(t => t.Id == currentId)
+                    .Select(t => t.DependsOnTodoId)
+                    .FirstOrDefaultAsync();
+
+                if (nextId is null)
+                {
+                    return false;
+                }
+
+                currentId = nextId.Value;
             }
         }
 
@@ -125,6 +154,72 @@ namespace API.Services
             await _ctx.SaveChangesAsync();
             _logger.LogInformation("Updated todo ID {Id} with new text", todoId);
             return ToDto(todo);
+        }
+
+        public async Task<TodoValidationResult> CompleteTodoAsync(int todoId)
+        {
+            var todo = await _ctx.Todos
+                .Include(t => t.DependsOnTodo)
+                .FirstOrDefaultAsync(t => t.Id == todoId);
+
+            if (todo == null)
+            {
+                _logger.LogWarning("Todo with ID {Id} not found for completion", todoId);
+                return TodoValidationResult.Fail("Todo was not found.");
+            }
+
+            if (todo.DependsOnTodo != null && !todo.DependsOnTodo.IsCompleted)
+            {
+                return TodoValidationResult.Fail("Todo cannot be completed until its dependency is completed.");
+            }
+
+            todo.IsCompleted = true;
+            await _ctx.SaveChangesAsync();
+            _logger.LogInformation("Completed todo ID {Id}", todoId);
+            return TodoValidationResult.Ok(ToDto(todo));
+        }
+
+        public async Task<TodoValidationResult> SetDependencyAsync(int todoId, int? dependsOnTodoId)
+        {
+            var todo = await _ctx.Todos.FindAsync(todoId);
+            if (todo == null)
+            {
+                _logger.LogWarning("Todo with ID {Id} not found for dependency update", todoId);
+                return TodoValidationResult.Fail("Todo was not found.");
+            }
+
+            if (dependsOnTodoId is null)
+            {
+                todo.DependsOnTodoId = null;
+                await _ctx.SaveChangesAsync();
+                return TodoValidationResult.Ok(ToDto(todo));
+            }
+
+            if (dependsOnTodoId == todoId)
+            {
+                return TodoValidationResult.Fail("Todo cannot depend on itself.");
+            }
+
+            var dependency = await _ctx.Todos.FindAsync(dependsOnTodoId.Value);
+            if (dependency == null)
+            {
+                return TodoValidationResult.Fail("Dependency todo was not found.");
+            }
+
+            if (dependency.TodoListId != todo.TodoListId)
+            {
+                return TodoValidationResult.Fail("Todo can only depend on another todo in the same list.");
+            }
+
+            if (await CreatesCircularDependencyAsync(todoId, dependsOnTodoId.Value))
+            {
+                return TodoValidationResult.Fail("Dependency would create a circular dependency.");
+            }
+
+            todo.DependsOnTodoId = dependsOnTodoId;
+            await _ctx.SaveChangesAsync();
+            _logger.LogInformation("Set dependency for todo ID {Id} to {DependencyId}", todoId, dependsOnTodoId);
+            return TodoValidationResult.Ok(ToDto(todo));
         }
 
         public async Task<bool> DeleteTodoAsync(int todoId)
