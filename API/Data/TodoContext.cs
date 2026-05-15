@@ -21,7 +21,11 @@ namespace API.Data
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<Todo>()
-                .ToTable("todos");     
+                .ToTable("todos");
+
+            modelBuilder.Entity<Todo>()
+                .Property(t => t.Priority)
+                .HasConversion<string>();     
         }
     }
 }

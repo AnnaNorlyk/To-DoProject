@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Xunit;
+using API.Models;
 
 namespace API.Tests
 {
@@ -35,6 +36,12 @@ namespace API.Tests
     {
         private static (TodoListService svc, TestLogger<TodoListService> log) BuildService(bool flagEnabled = true)
         {
+            var (svc, log, _) = BuildServiceWithContext(flagEnabled);
+            return (svc, log);
+        }
+
+        private static (TodoListService svc, TestLogger<TodoListService> log, TodoContext ctx) BuildServiceWithContext(bool flagEnabled = true)
+        {
             var opts = new DbContextOptionsBuilder<TodoContext>()
                 .UseInMemoryDatabase(Guid.NewGuid().ToString())
                 .Options;
@@ -48,7 +55,7 @@ namespace API.Tests
             feature.SetupGet(f => f.IsEnabled).Returns(flagEnabled);
             ctxMock.Setup(c => c["enableListDeletion"]).Returns(feature.Object);
 
-            return (new TodoListService(ctx, log, ctxMock.Object), log);
+            return (new TodoListService(ctx, log, ctxMock.Object), log, ctx);
         }
 
         [Fact]
@@ -79,7 +86,52 @@ namespace API.Tests
             var todo = await svc.AddTodoAsync(list.Id, "task");
 
             Assert.Equal("task", todo.Text);
+            Assert.Equal("Medium", todo.Priority);
             Assert.Contains(log.Records, r => r.Msg.Contains("Added todo"));
+        }
+
+        [Fact]
+        public async Task GetTodos_OverdueIncompleteTodo_BecomesCritical()
+        {
+            var (svc, _, ctx) = BuildServiceWithContext();
+            var list = await svc.AddListAsync("L");
+            ctx.Todos.Add(new Todo
+            {
+                Text = "overdue",
+                Created = DateTime.UtcNow,
+                DueDate = DateTime.UtcNow.AddDays(-1),
+                Priority = TodoPriority.Low,
+                IsCompleted = false,
+                TodoListId = list.Id
+            });
+            await ctx.SaveChangesAsync();
+
+            var todos = await svc.GetTodosAsync(list.Id);
+
+            Assert.Single(todos);
+            Assert.Equal("Critical", todos[0].Priority);
+        }
+
+        [Fact]
+        public async Task GetTodos_CompletedOverdueTodo_KeepsPriority()
+        {
+            var (svc, _, ctx) = BuildServiceWithContext();
+            var list = await svc.AddListAsync("L");
+            ctx.Todos.Add(new Todo
+            {
+                Text = "completed",
+                Created = DateTime.UtcNow,
+                DueDate = DateTime.UtcNow.AddDays(-1),
+                Priority = TodoPriority.High,
+                IsCompleted = true,
+                TodoListId = list.Id
+            });
+            await ctx.SaveChangesAsync();
+
+            var todos = await svc.GetTodosAsync(list.Id);
+
+            Assert.Single(todos);
+            Assert.Equal("High", todos[0].Priority);
         }
 
         [Fact]

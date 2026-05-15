@@ -19,6 +19,35 @@ namespace API.Services
             _fh = fh;
         }
 
+        private static TodoDto ToDto(Todo todo)
+        {
+            return new TodoDto
+            {
+                Id = todo.Id,
+                Text = todo.Text,
+                Created = todo.Created,
+                DueDate = todo.DueDate,
+                IsCompleted = todo.IsCompleted,
+                Priority = todo.Priority.ToString()
+            };
+        }
+
+        private async Task ApplyAutomaticPrioritiesAsync(IEnumerable<Todo> todos)
+        {
+            var now = DateTime.UtcNow;
+            var changed = false;
+
+            foreach (var todo in todos)
+            {
+                changed |= todo.ApplyAutomaticPriority(now);
+            }
+
+            if (changed)
+            {
+                await _ctx.SaveChangesAsync();
+            }
+        }
+
         public async Task<TodoListDto> AddListAsync(string name)
         {
             var list = new TodoList { Name = name, Created = DateTime.UtcNow };
@@ -63,17 +92,14 @@ namespace API.Services
                 .OrderBy(l => l.Id)
                 .ToListAsync();
 
+            await ApplyAutomaticPrioritiesAsync(lists.SelectMany(l => l.Todos));
+
             return lists.Select(l => new TodoListDto
             {
                 Id = l.Id,
                 Name = l.Name,
                 Created = l.Created,
-                Todos = l.Todos.Select(t => new TodoDto
-                {
-                    Id = t.Id,
-                    Text = t.Text,
-                    Created = t.Created
-                }).ToList()
+                Todos = l.Todos.Select(ToDto).ToList()
             }).ToList();
         }
 
@@ -83,12 +109,7 @@ namespace API.Services
             _ctx.Todos.Add(todo);
             await _ctx.SaveChangesAsync();
             _logger.LogInformation("Added todo '{Text}' to list {ListId}", text, listId);
-            return new TodoDto
-            {
-                Id = todo.Id,
-                Text = todo.Text,
-                Created = todo.Created
-            };
+            return ToDto(todo);
         }
 
         public async Task<TodoDto?> UpdateTodoAsync(int todoId, string newText)
@@ -103,12 +124,7 @@ namespace API.Services
             todo.Text = newText;
             await _ctx.SaveChangesAsync();
             _logger.LogInformation("Updated todo ID {Id} with new text", todoId);
-            return new TodoDto
-            {
-                Id = todo.Id,
-                Text = todo.Text,
-                Created = todo.Created
-            };
+            return ToDto(todo);
         }
 
         public async Task<bool> DeleteTodoAsync(int todoId)
@@ -129,16 +145,14 @@ namespace API.Services
         public async Task<List<TodoDto>> GetTodosAsync(int listId)
         {
             _logger.LogInformation("Fetching todos for list ID {Id}", listId);
-            return await _ctx.Todos
+            var todos = await _ctx.Todos
                 .Where(t => t.TodoListId == listId)
                 .OrderBy(t => t.Id)
-                .Select(t => new TodoDto
-                {
-                    Id = t.Id,
-                    Text = t.Text,
-                    Created = t.Created
-                })
                 .ToListAsync();
+
+            await ApplyAutomaticPrioritiesAsync(todos);
+
+            return todos.Select(ToDto).ToList();
         }
     }
 }
