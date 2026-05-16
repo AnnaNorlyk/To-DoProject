@@ -67,6 +67,18 @@ export default function App() {
                                 )
                             )
                         }
+                        onTodoUpdated={(todo: Todo) =>
+                            setLists((curr) =>
+                                curr.map((x) =>
+                                    x.id === l.id
+                                        ? {
+                                            ...x,
+                                            todos: x.todos.map((t) => (t.id === todo.id ? todo : t)),
+                                        }
+                                        : x
+                                )
+                            )
+                        }
                         onTodoDeleted={(todoId: number) =>
                             setLists((curr) =>
                                 curr.map((x) =>

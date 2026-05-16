@@ -4,5 +4,6 @@ export interface ListCardProps {
     list: TodoList;
     onDeleted: () => void;
     onTodoAdded: (todo: Todo) => void;
+    onTodoUpdated: (todo: Todo) => void;
     onTodoDeleted: (todoId: number) => void;
 }

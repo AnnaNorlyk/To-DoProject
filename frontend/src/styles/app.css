@@ -81,13 +81,66 @@ body, html, #root {
 
 .todo-item {
     display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
     justify-content: space-between;
-    align-items: center;
+    align-items: stretch;
     background: var(--bg);
     margin-bottom: 0.5rem;
     padding: 0.5rem;
     border-radius: 0.25rem;
     overflow-wrap: break-word;
+}
+
+.todo-item-completed .todo-text {
+    text-decoration: line-through;
+    color: #777;
+}
+
+.todo-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.todo-row:first-child {
+    justify-content: space-between;
+}
+
+.todo-text {
+    flex: 1;
+    text-align: left;
+}
+
+.priority-badge {
+    background: #547aa5;
+    border-radius: 0.25rem;
+    color: white;
+    font-size: 0.75rem;
+    padding: 0.15rem 0.4rem;
+    white-space: nowrap;
+}
+
+.dependency-select {
+    min-width: 0;
+    flex: 1;
+    padding: 0.25rem;
+    border: 1px solid var(--accent);
+    border-radius: 0.25rem;
+}
+
+.complete-todo-btn {
+    background: var(--accent);
+    border: none;
+    border-radius: 0.25rem;
+    color: white;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+}
+
+.complete-todo-btn:disabled {
+    cursor: default;
+    opacity: 0.5;
 }
 
 .delete-todo-btn {

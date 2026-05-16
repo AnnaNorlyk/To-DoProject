@@ -29,7 +29,6 @@ export const api = {
         return res.status === 204;
     },
 
-
     addTodo: (listId: number, text: string): Promise<Todo> =>
         fetch(`${API_BASE}/lists/${listId}/todos`, {
             method: 'POST',
@@ -37,8 +36,18 @@ export const api = {
             body: JSON.stringify(text),
         }).then(json<Todo>),
 
+    completeTodo: (todoId: number): Promise<Todo> =>
+        fetch(`${API_BASE}/todos/${todoId}/complete`, {
+            method: 'PUT',
+        }).then(json<Todo>),
+
+    setDependency: (todoId: number, dependsOnTodoId: number | null): Promise<Todo> =>
+        fetch(`${API_BASE}/todos/${todoId}/dependency`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dependsOnTodoId),
+        }).then(json<Todo>),
+
     deleteTodo: (todoId: number) =>
         fetch(`${API_BASE}/todos/${todoId}`, { method: 'DELETE' }).then(() => { }),
-
-
 };

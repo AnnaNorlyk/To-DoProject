@@ -7,6 +7,7 @@ export default function ListCard({
     list,
     onDeleted,
     onTodoAdded,
+    onTodoUpdated,
     onTodoDeleted,
 }: ListCardProps) {
     const [input, setInput] = useState('');
@@ -58,6 +59,23 @@ export default function ListCard({
                     <TodoItem
                         key={t.id}
                         todo={t}
+                        todos={list.todos}
+                        onComplete={async () => {
+                            try {
+                                const updated = await api.completeTodo(t.id);
+                                onTodoUpdated(updated);
+                            } catch (error) {
+                                alert(error instanceof Error ? error.message : 'Could not complete todo.');
+                            }
+                        }}
+                        onDependencyChanged={async (dependsOnTodoId) => {
+                            try {
+                                const updated = await api.setDependency(t.id, dependsOnTodoId);
+                                onTodoUpdated(updated);
+                            } catch (error) {
+                                alert(error instanceof Error ? error.message : 'Could not update dependency.');
+                            }
+                        }}
                         onDelete={async () => {
                             await api.deleteTodo(t.id);
                             onTodoDeleted(t.id);

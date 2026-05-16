@@ -188,6 +188,11 @@ namespace API.Services
                 return TodoValidationResult.Fail("Todo was not found.");
             }
 
+            if (todo.IsCompleted)
+            {
+                return TodoValidationResult.Fail("Completed todo dependencies cannot be changed.");
+            }
+
             if (dependsOnTodoId is null)
             {
                 todo.DependsOnTodoId = null;
@@ -228,6 +233,13 @@ namespace API.Services
             if (todo == null)
             {
                 _logger.LogWarning("Todo with ID {Id} not found for deletion", todoId);
+                return false;
+            }
+
+            var hasDependents = await _ctx.Todos.AnyAsync(t => t.DependsOnTodoId == todoId);
+            if (hasDependents)
+            {
+                _logger.LogWarning("Todo with ID {Id} cannot be deleted because other todos depend on it", todoId);
                 return false;
             }
 

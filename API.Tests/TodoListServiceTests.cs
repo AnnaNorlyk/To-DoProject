@@ -222,6 +222,21 @@ namespace API.Tests
         }
 
         [Fact]
+        public async Task SetDependency_CompletedTodo_ReturnsValidationError()
+        {
+            var (svc, _) = BuildService();
+            var list = await svc.AddListAsync("L");
+            var dependency = await svc.AddTodoAsync(list.Id, "first");
+            var completedTodo = await svc.AddTodoAsync(list.Id, "second");
+            await svc.CompleteTodoAsync(completedTodo.Id);
+
+            var result = await svc.SetDependencyAsync(completedTodo.Id, dependency.Id);
+
+            Assert.False(result.Success);
+            Assert.Contains("Completed", result.Error);
+        }
+
+        [Fact]
         public async Task CompleteTodo_IncompleteDependency_ReturnsValidationError()
         {
             var (svc, _) = BuildService();
@@ -302,6 +317,21 @@ namespace API.Tests
 
             Assert.True(ok);
             Assert.Contains(log.Records, r => r.Msg.Contains("Deleted todo"));
+        }
+
+        [Fact]
+        public async Task DeleteTodo_WithDependents_ReturnsFalse()
+        {
+            var (svc, log) = BuildService();
+            var list = await svc.AddListAsync("L");
+            var dependency = await svc.AddTodoAsync(list.Id, "first");
+            var dependent = await svc.AddTodoAsync(list.Id, "second");
+            await svc.SetDependencyAsync(dependent.Id, dependency.Id);
+
+            var ok = await svc.DeleteTodoAsync(dependency.Id);
+
+            Assert.False(ok);
+            Assert.Contains(log.Records, r => r.Level == LogLevel.Warning && r.Msg.Contains("depend"));
         }
 
         [Fact]
