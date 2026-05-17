@@ -15,7 +15,7 @@ namespace API.Services
             Error = error;
         }
 
-        public static TodoValidationResult Ok(TodoDto todo) => new(true, todo, null);
+        public static TodoValidationResult Ok(TodoDto? todo = null) => new(true, todo, null);
 
         public static TodoValidationResult Fail(string error) => new(false, null, error);
     }

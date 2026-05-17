@@ -11,13 +11,14 @@ namespace API.Services
         Task<TodoListDto> AddListAsync(string name);
         Task<bool> DeleteListAsync(int listId);
         Task<List<TodoListDto>> GetAllListsAsync();
+        Task<ListValidationResult> SetListDueDateAsync(int listId, DateTime? dueDate);
 
         // Todos within a list
         Task<TodoDto> AddTodoAsync(int listId, string text);
-        Task<TodoDto?> UpdateTodoAsync(int todoId, string newText);
+        Task<TodoValidationResult> UpdateTodoAsync(int todoId, string newText);
+        Task<TodoValidationResult> SetPriorityAsync(int todoId, string priority);
         Task<TodoValidationResult> CompleteTodoAsync(int todoId);
-        Task<TodoValidationResult> SetDependencyAsync(int todoId, int? dependsOnTodoId);
-        Task<bool> DeleteTodoAsync(int todoId);
+        Task<TodoValidationResult> DeleteTodoAsync(int todoId);
         Task<List<TodoDto>> GetTodosAsync(int listId);
     }
 }

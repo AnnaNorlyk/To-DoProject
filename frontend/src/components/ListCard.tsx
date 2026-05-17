@@ -6,11 +6,22 @@ import type { ListCardProps } from './ListCardProps';
 export default function ListCard({
     list,
     onDeleted,
+    onListUpdated,
     onTodoAdded,
     onTodoUpdated,
     onTodoDeleted,
 }: ListCardProps) {
     const [input, setInput] = useState('');
+    const dueDateValue = list.dueDate ? list.dueDate.slice(0, 10) : '';
+
+    const handleDueDateChange = async (dueDate: string) => {
+        try {
+            const updatedList = await api.setListDueDate(list.id, dueDate || null);
+            onListUpdated(updatedList);
+        } catch (error) {
+            alert(error instanceof Error ? error.message : 'Could not update due date.');
+        }
+    };
 
     const handleAddTodo = async () => {
         if (!input.trim()) return;
@@ -41,6 +52,16 @@ export default function ListCard({
 
             </div>
 
+            <div className="list-due-date">
+                <label htmlFor={`list-due-date-${list.id}`}>Due date</label>
+                <input
+                    id={`list-due-date-${list.id}`}
+                    type="date"
+                    value={dueDateValue}
+                    onChange={(e) => handleDueDateChange(e.target.value)}
+                />
+            </div>
+
             <div className="input-group">
                 <input
                     value={input}
@@ -59,7 +80,6 @@ export default function ListCard({
                     <TodoItem
                         key={t.id}
                         todo={t}
-                        todos={list.todos}
                         onComplete={async () => {
                             try {
                                 const updated = await api.completeTodo(t.id);
@@ -68,12 +88,12 @@ export default function ListCard({
                                 alert(error instanceof Error ? error.message : 'Could not complete todo.');
                             }
                         }}
-                        onDependencyChanged={async (dependsOnTodoId) => {
+                        onPriorityChanged={async (priority) => {
                             try {
-                                const updated = await api.setDependency(t.id, dependsOnTodoId);
+                                const updated = await api.setPriority(t.id, priority);
                                 onTodoUpdated(updated);
                             } catch (error) {
-                                alert(error instanceof Error ? error.message : 'Could not update dependency.');
+                                alert(error instanceof Error ? error.message : 'Could not update priority.');
                             }
                         }}
                         onDelete={async () => {

@@ -60,6 +60,11 @@ export default function App() {
                         onDeleted={() =>
                             setLists((curr) => curr.filter((x) => x.id !== l.id))
                         }
+                        onListUpdated={(list: TodoList) =>
+                            setLists((curr) =>
+                                curr.map((x) => (x.id === list.id ? list : x))
+                            )
+                        }
                         onTodoAdded={(todo: Todo) =>
                             setLists((curr) =>
                                 curr.map((x) =>

@@ -6,12 +6,12 @@ export interface Todo {
     dueDate?: string | null;
     isCompleted: boolean;
     priority: string;
-    dependsOnTodoId?: number | null;
 }
 
 export interface TodoList {
     id: number;
     name: string;
     created: string;
+    dueDate?: string | null;
     todos: Todo[];
 }

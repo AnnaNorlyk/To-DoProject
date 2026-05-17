@@ -120,15 +120,20 @@ namespace API.Controllers
         [HttpDelete("/api/todos/{todoId}")]
         public async Task<IActionResult> DeleteTodo(int todoId)
         {
-            var success = await _service.DeleteTodoAsync(todoId);
-            if (success)
+            var result = await _service.DeleteTodoAsync(todoId);
+            if (result.Success)
             {
                 _logger.LogInformation("DELETE /todos/{TodoId} - Todo deleted", todoId);
                 return NoContent();
             }
 
-            _logger.LogWarning("DELETE /todos/{TodoId} - Todo not found", todoId);
-            return NotFound();
+            _logger.LogWarning("DELETE /todos/{TodoId} - {Error}", todoId, result.Error);
+            if (result.Error == "Todo was not found.")
+            {
+                return NotFound(result.Error);
+            }
+
+            return BadRequest(result.Error);
         }
     }
 }

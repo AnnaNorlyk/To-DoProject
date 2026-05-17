@@ -8,6 +8,5 @@ namespace API.DTOs
         public DateTime? DueDate { get; set; }
         public bool IsCompleted { get; set; }
         public string Priority { get; set; } = "Medium";
-        public int? DependsOnTodoId { get; set; }
     }
 }

@@ -29,6 +29,13 @@ export const api = {
         return res.status === 204;
     },
 
+    setListDueDate: (listId: number, dueDate: string | null): Promise<TodoList> =>
+        fetch(`${API_BASE}/lists/${listId}/due-date`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dueDate),
+        }).then(json<TodoList>),
+
     addTodo: (listId: number, text: string): Promise<Todo> =>
         fetch(`${API_BASE}/lists/${listId}/todos`, {
             method: 'POST',
@@ -41,11 +48,11 @@ export const api = {
             method: 'PUT',
         }).then(json<Todo>),
 
-    setDependency: (todoId: number, dependsOnTodoId: number | null): Promise<Todo> =>
-        fetch(`${API_BASE}/todos/${todoId}/dependency`, {
+    setPriority: (todoId: number, priority: string): Promise<Todo> =>
+        fetch(`${API_BASE}/todos/${todoId}/priority`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dependsOnTodoId),
+            body: JSON.stringify(priority),
         }).then(json<Todo>),
 
     deleteTodo: (todoId: number) =>

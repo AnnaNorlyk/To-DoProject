@@ -182,16 +182,17 @@ namespace API.Tests
         public async Task UpdateTodo_LogsWarning_WhenNotFound()
         {
             int todoId = 99;
-            _mockService.Setup(s => s.UpdateTodoAsync(todoId, It.IsAny<string>())).ReturnsAsync((TodoDto?)null);
+            _mockService.Setup(s => s.UpdateTodoAsync(todoId, It.IsAny<string>()))
+                .ReturnsAsync(TodoValidationResult.Fail("Todo was not found."));
 
             var result = await _controller.UpdateTodo(todoId, "New text");
 
-            var notFound = Assert.IsType<NotFoundResult>(result.Result);
+            var notFound = Assert.IsType<NotFoundObjectResult>(result.Result);
             _mockLogger.Verify(
                 x => x.Log(
                     LogLevel.Warning,
                     It.IsAny<EventId>(),
-                    It.Is<It.IsAnyType>((v, t) => LoggerStateContains(v, "Todo not found")),
+                    It.Is<It.IsAnyType>((v, t) => LoggerStateContains(v, "Todo was not found")),
                     null,
                     It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
                 Times.Once);
@@ -202,7 +203,8 @@ namespace API.Tests
         {
             int todoId = 20;
             var updatedDto = new TodoDto { Id = todoId, Text = "Updated", Created = DateTime.UtcNow };
-            _mockService.Setup(s => s.UpdateTodoAsync(todoId, It.IsAny<string>())).ReturnsAsync(updatedDto);
+            _mockService.Setup(s => s.UpdateTodoAsync(todoId, It.IsAny<string>()))
+                .ReturnsAsync(TodoValidationResult.Ok(updatedDto));
 
             var result = await _controller.UpdateTodo(todoId, "Updated");
 
@@ -218,10 +220,69 @@ namespace API.Tests
         }
 
         [Fact]
+        public async Task SetListDueDate_ReturnsOk_WhenDueDateIsValid()
+        {
+            int listId = 3;
+            var list = new TodoListDto
+            {
+                Id = listId,
+                Name = "TestList",
+                Created = DateTime.UtcNow,
+                DueDate = DateTime.UtcNow.AddDays(1)
+            };
+            _mockService.Setup(s => s.SetListDueDateAsync(listId, list.DueDate))
+                .ReturnsAsync(ListValidationResult.Ok(list));
+
+            var result = await _controller.SetListDueDate(listId, list.DueDate);
+
+            var okResult = Assert.IsType<OkObjectResult>(result.Result);
+            Assert.Equal(list, okResult.Value);
+        }
+
+        [Fact]
+        public async Task SetListDueDate_ReturnsBadRequest_WhenDueDateIsInPast()
+        {
+            int listId = 3;
+            var dueDate = DateTime.UtcNow.AddDays(-1);
+            _mockService.Setup(s => s.SetListDueDateAsync(listId, dueDate))
+                .ReturnsAsync(ListValidationResult.Fail("Due date cannot be in the past."));
+
+            var result = await _controller.SetListDueDate(listId, dueDate);
+
+            var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result);
+            Assert.Contains("past", badRequest.Value?.ToString());
+        }
+
+        [Fact]
+        public async Task SetListDueDate_ReturnsNotFound_WhenListDoesNotExist()
+        {
+            int listId = 404;
+            _mockService.Setup(s => s.SetListDueDateAsync(listId, It.IsAny<DateTime?>()))
+                .ReturnsAsync(ListValidationResult.Fail("List was not found."));
+
+            var result = await _controller.SetListDueDate(listId, DateTime.UtcNow.AddDays(1));
+
+            Assert.IsType<NotFoundObjectResult>(result.Result);
+        }
+
+        [Fact]
+        public async Task UpdateTodo_ReturnsBadRequest_WhenBusinessRuleFails()
+        {
+            int todoId = 21;
+            _mockService.Setup(s => s.UpdateTodoAsync(todoId, It.IsAny<string>()))
+                .ReturnsAsync(TodoValidationResult.Fail("Completed todos cannot be edited."));
+
+            var result = await _controller.UpdateTodo(todoId, "Updated");
+
+            var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result);
+            Assert.Contains("Completed", badRequest.Value?.ToString());
+        }
+
+        [Fact]
         public async Task DeleteTodo_LogsInformation_WhenSuccess()
         {
             int todoId = 5;
-            _mockService.Setup(s => s.DeleteTodoAsync(todoId)).ReturnsAsync(true);
+            _mockService.Setup(s => s.DeleteTodoAsync(todoId)).ReturnsAsync(TodoValidationResult.Ok());
 
             var result = await _controller.DeleteTodo(todoId);
 
@@ -240,19 +301,32 @@ namespace API.Tests
         public async Task DeleteTodo_LogsWarning_WhenNotFound()
         {
             int todoId = 6;
-            _mockService.Setup(s => s.DeleteTodoAsync(todoId)).ReturnsAsync(false);
+            _mockService.Setup(s => s.DeleteTodoAsync(todoId)).ReturnsAsync(TodoValidationResult.Fail("Todo was not found."));
 
             var result = await _controller.DeleteTodo(todoId);
 
-            Assert.IsType<NotFoundResult>(result);
+            Assert.IsType<NotFoundObjectResult>(result);
             _mockLogger.Verify(
                 x => x.Log(
                     LogLevel.Warning,
                     It.IsAny<EventId>(),
-                    It.Is<It.IsAnyType>((v, t) => LoggerStateContains(v, "Todo not found")),
+                    It.Is<It.IsAnyType>((v, t) => LoggerStateContains(v, "Todo was not found")),
                     null,
                     It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
                 Times.Once);
+        }
+
+        [Fact]
+        public async Task DeleteTodo_ReturnsBadRequest_WhenBusinessRuleFails()
+        {
+            int todoId = 7;
+            _mockService.Setup(s => s.DeleteTodoAsync(todoId))
+                .ReturnsAsync(TodoValidationResult.Fail("Todo cannot be deleted."));
+
+            var result = await _controller.DeleteTodo(todoId);
+
+            var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+            Assert.Contains("deleted", badRequest.Value?.ToString());
         }
     }
 }
