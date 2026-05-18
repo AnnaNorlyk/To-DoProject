@@ -35,7 +35,6 @@ namespace API
 
                 logger.Information("Current environment: {Env}", builder.Environment.EnvironmentName);
 
-                // Register services
                 builder.Services.AddControllers();
                 builder.Services.AddEndpointsApiExplorer();
                 builder.Services.AddSwaggerGen();

@@ -9,17 +9,14 @@ namespace API.Tests
         [Fact]
         public void NewTodo_DefaultPriority_IsMedium()
         {
-            // Arrange
             var todo = new Todo();
 
-            // Act & Assert
             Assert.Equal(TodoPriority.Medium, todo.Priority);
         }
 
         [Fact]
         public void ApplyAutomaticPriority_OverdueIncompleteTodo_BecomesCritical()
         {
-            // Arrange
             var now = DateTime.UtcNow;
             var todo = new Todo
             {
@@ -28,10 +25,8 @@ namespace API.Tests
                 IsCompleted = false
             };
 
-            // Act
             var changed = todo.ApplyAutomaticPriority(now);
 
-            // Assert
             Assert.True(changed);
             Assert.Equal(TodoPriority.Critical, todo.Priority);
         }
@@ -39,7 +34,6 @@ namespace API.Tests
         [Fact]
         public void ApplyAutomaticPriority_FutureDueDate_KeepsPriority()
         {
-            // Arrange
             var now = DateTime.UtcNow;
             var todo = new Todo
             {
@@ -48,10 +42,8 @@ namespace API.Tests
                 IsCompleted = false
             };
 
-            // Act
             var changed = todo.ApplyAutomaticPriority(now);
 
-            // Assert
             Assert.False(changed);
             Assert.Equal(TodoPriority.High, todo.Priority);
         }
@@ -59,7 +51,6 @@ namespace API.Tests
         [Fact]
         public void ApplyAutomaticPriority_NoDueDate_KeepsPriority()
         {
-            // Arrange
             var todo = new Todo
             {
                 DueDate = null,
@@ -67,10 +58,8 @@ namespace API.Tests
                 IsCompleted = false
             };
 
-            // Act
             var changed = todo.ApplyAutomaticPriority(DateTime.UtcNow);
 
-            // Assert
             Assert.False(changed);
             Assert.Equal(TodoPriority.Low, todo.Priority);
         }
@@ -78,7 +67,6 @@ namespace API.Tests
         [Fact]
         public void ApplyAutomaticPriority_CompletedOverdueTodo_KeepsPriority()
         {
-            // Arrange
             var now = DateTime.UtcNow;
             var todo = new Todo
             {
@@ -87,10 +75,8 @@ namespace API.Tests
                 IsCompleted = true
             };
 
-            // Act
             var changed = todo.ApplyAutomaticPriority(now);
 
-            // Assert
             Assert.False(changed);
             Assert.Equal(TodoPriority.High, todo.Priority);
         }
@@ -98,7 +84,6 @@ namespace API.Tests
         [Fact]
         public void ApplyAutomaticPriority_DueExactlyNow_KeepsPriority()
         {
-            // Arrange
             var now = DateTime.UtcNow;
             var todo = new Todo
             {
@@ -107,10 +92,8 @@ namespace API.Tests
                 IsCompleted = false
             };
 
-            // Act
             var changed = todo.ApplyAutomaticPriority(now);
 
-            // Assert
             Assert.False(changed);
             Assert.Equal(TodoPriority.Medium, todo.Priority);
         }
@@ -118,7 +101,6 @@ namespace API.Tests
         [Fact]
         public void ApplyAutomaticPriority_AlreadyCriticalOverdueTodo_IsUnchanged()
         {
-            // Arrange
             var now = DateTime.UtcNow;
             var todo = new Todo
             {
@@ -127,10 +109,8 @@ namespace API.Tests
                 IsCompleted = false
             };
 
-            // Act
             var changed = todo.ApplyAutomaticPriority(now);
 
-            // Assert
             Assert.False(changed);
             Assert.Equal(TodoPriority.Critical, todo.Priority);
         }

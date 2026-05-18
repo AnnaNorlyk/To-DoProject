@@ -53,6 +53,25 @@ namespace API.Controllers
             return NotFound();
         }
 
+        [HttpPut("{listId}/due-date")]
+        public async Task<ActionResult<TodoListDto>> SetListDueDate(int listId, [FromBody] DateTime? dueDate)
+        {
+            var result = await _service.SetListDueDateAsync(listId, dueDate);
+            if (!result.Success)
+            {
+                _logger.LogWarning("PUT /lists/{ListId}/due-date - {Error}", listId, result.Error);
+                if (result.Error == "List was not found.")
+                {
+                    return NotFound(result.Error);
+                }
+
+                return BadRequest(result.Error);
+            }
+
+            _logger.LogInformation("PUT /lists/{ListId}/due-date - Due date updated", listId);
+            return Ok(result.List);
+        }
+
         [HttpGet("{listId}/todos")]
         public async Task<ActionResult<List<TodoDto>>> GetTodos(int listId)
         {
@@ -78,15 +97,20 @@ namespace API.Controllers
         [HttpPut("/api/todos/{todoId}")]
         public async Task<ActionResult<TodoDto>> UpdateTodo(int todoId, [FromBody] string newText)
         {
-            var updated = await _service.UpdateTodoAsync(todoId, newText);
-            if (updated is null)
+            var result = await _service.UpdateTodoAsync(todoId, newText);
+            if (!result.Success)
             {
-                _logger.LogWarning("PUT /todos/{TodoId} - Todo not found", todoId);
-                return NotFound();
+                _logger.LogWarning("PUT /todos/{TodoId} - {Error}", todoId, result.Error);
+                if (result.Error == "Todo was not found.")
+                {
+                    return NotFound(result.Error);
+                }
+
+                return BadRequest(result.Error);
             }
 
             _logger.LogInformation("PUT /todos/{TodoId} - Todo updated", todoId);
-            return Ok(updated);
+            return Ok(result.Todo);
         }
 
         [HttpPut("/api/todos/{todoId}/complete")]
@@ -103,17 +127,22 @@ namespace API.Controllers
             return Ok(result.Todo);
         }
 
-        [HttpPut("/api/todos/{todoId}/dependency")]
-        public async Task<ActionResult<TodoDto>> SetDependency(int todoId, [FromBody] int? dependsOnTodoId)
+        [HttpPut("/api/todos/{todoId}/priority")]
+        public async Task<ActionResult<TodoDto>> SetPriority(int todoId, [FromBody] string priority)
         {
-            var result = await _service.SetDependencyAsync(todoId, dependsOnTodoId);
+            var result = await _service.SetPriorityAsync(todoId, priority);
             if (!result.Success)
             {
-                _logger.LogWarning("PUT /todos/{TodoId}/dependency - {Error}", todoId, result.Error);
+                _logger.LogWarning("PUT /todos/{TodoId}/priority - {Error}", todoId, result.Error);
+                if (result.Error == "Todo was not found.")
+                {
+                    return NotFound(result.Error);
+                }
+
                 return BadRequest(result.Error);
             }
 
-            _logger.LogInformation("PUT /todos/{TodoId}/dependency - Dependency updated", todoId);
+            _logger.LogInformation("PUT /todos/{TodoId}/priority - Priority updated", todoId);
             return Ok(result.Todo);
         }
 

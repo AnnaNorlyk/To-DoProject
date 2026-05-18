@@ -25,7 +25,6 @@ export default function App() {
     const [loading, setLoading] = useState(true);
     const [adding, setAdding] = useState(false);
 
-    /* fetch all lists (and their todos) on first mount */
     useEffect(() => {
         api
             .getLists()
@@ -33,7 +32,6 @@ export default function App() {
             .finally(() => setLoading(false));
     }, []);
 
-    /* create a brand-new list on the server */
     const addList = async () => {
         setAdding(true);
         try {

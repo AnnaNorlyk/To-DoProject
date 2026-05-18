@@ -22,7 +22,6 @@ namespace API.Tests
             _controller = new ListsController(_mockService.Object, _mockLogger.Object);
         }
 
-        // Helper method to check logger message contains a given substring safely
         private static bool LoggerStateContains(object v, string text)
         {
             var state = v as object;

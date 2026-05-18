@@ -9,7 +9,7 @@ namespace API.Tests
 {
     public class TodoContextTests
     {
-        // Verify cascade delete from TodoList to Todo is enabled
+        // Check if cascade delete from TodoList to Todo is enabled
         [Fact]
         public void CascadeDelete_FromTodoListToTodo_IsCascade()
         {
@@ -33,7 +33,7 @@ namespace API.Tests
             Assert.Equal(DeleteBehavior.Cascade, cascadeBehavior);
         }
 
-        // Verify TodoList maps to "todolists" table
+        // check if TodoList maps to "todolists" table
         [Fact]
         public void TodoList_MapsTo_TableTodolists()
         {
@@ -51,7 +51,7 @@ namespace API.Tests
             Assert.Equal("todolists", tableName);
         }
 
-        // Verify Todo maps to "todos" table
+        // check if Todo maps to "todos" table
         [Fact]
         public void Todo_MapsTo_TableTodos()
         {
@@ -69,7 +69,7 @@ namespace API.Tests
             Assert.Equal("todos", tableName);
         }
 
-        // Verify foreign key property in Todo to TodoList is "TodoListId"
+        // check if foreign key property in Todo to TodoList is "TodoListId"
         [Fact]
         public void Todo_ForeignKeyProperty_IsTodoListId()
         {
@@ -91,7 +91,7 @@ namespace API.Tests
             Assert.Equal("TodoListId", propertyName);
         }
 
-        // Verify navigation properties exist on both entities
+        // Check if navigation properties are there on both entities
         [Fact]
         public void NavigationProperties_ExistOnEntities()
         {
@@ -117,7 +117,7 @@ namespace API.Tests
             Assert.Contains("Todos", listNavs);
         }
 
-        // Verify primary key property named "Id" on TodoList and Todo
+        // check if primary key property is named "Id" on TodoList and Todo
         [Fact]
         public void PrimaryKeyProperty_IsIdOnBothEntities()
         {
@@ -143,7 +143,7 @@ namespace API.Tests
             Assert.Contains("Id", todoKeyProps);
         }
 
-        // Verify navigation properties target correct entity types
+        // check if navigation properties target correct entity types
         [Fact]
         public void NavigationProperties_TargetCorrectEntityTypes()
         {
